@@ -1,0 +1,8 @@
+smart-piano-web/.git
+smart-piano-web/.openai/
+Smart_Piano_13/build/
+*.bin
+*.elf
+*.map
+*.zip
+Netlify_Upload/
