@@ -1,0 +1,401 @@
+﻿<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn and play piano with your keyboard, touchscreen, or ESP32 over USB.">
+  <title>Keynote Studio</title>
+  <link rel="stylesheet" href="studio.css?v=recording-key-lights">
+  <script type="module" src="piano.js?v=recording-key-lights"></script>
+</head>
+<body>
+<div id="app" class="app-shell theme-dark">
+  <aside id="sidebar" class="sidebar" hidden>
+    <button id="close-menu" class="close-menu" type="button" aria-label="Close navigation">×</button>
+    <a class="brand" href="#studio">
+      <span class="brand-mark" aria-hidden="true">♫</span>
+      <span class="brand-copy"><strong>keynote</strong><small>your practice space</small></span>
+    </a>
+    <nav aria-label="Main navigation" class="side-nav">
+      <a class="nav-item" href="#studio" aria-current="page"><span aria-hidden="true">♬</span><span>Free Play</span></a>
+      <a class="nav-item" href="#lessons"><span aria-hidden="true">▷</span><span>Learning Mode</span><span class="nav-count">03</span></a>
+      <a class="nav-item" href="#songs"><span aria-hidden="true">♩</span><span>Song Library</span></a>
+      <a class="nav-item" href="#recordings"><span aria-hidden="true">●</span><span>Recording Studio</span></a>
+      <a class="nav-item" href="#drums"><span aria-hidden="true">▦</span><span>Drum Studio</span></a>
+      <a class="nav-item" href="#activity"><span aria-hidden="true">◷</span><span>Student Progress</span></a>
+      <a class="nav-item" href="#settings"><span aria-hidden="true">⚙</span><span>Settings and Diagnostics</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <button id="theme" class="theme-toggle" type="button">Light mode</button>
+    </div>
+  </aside>
+  <button id="nav-scrim" class="nav-scrim" aria-label="Close navigation" hidden></button>
+  <main class="main-content">
+    <header class="topbar">
+      <button id="mobile-menu" class="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <div class="breadcrumbs"><span>YOUR SPACE</span><span class="crumb-slash">/</span><strong id="page-name">STUDIO</strong></div>
+      <div class="topbar-right"><span class="live-indicator">YOUR STUDIO</span><span class="topbar-date">MADE FOR THE MOMENT</span></div>
+    </header>
+    <div class="page-wrap">
+      <section class="welcome-row">
+        <div class="welcome-copy">
+          <div class="eyebrow"><span aria-hidden="true">✧</span> YOUR DAILY PRACTICE</div>
+          <h1 id="page-title">Make a little<br><span>music.</span></h1>
+          <p id="page-description">A few minutes at the keys can change the whole day.</p>
+        </div>
+        <div class="welcome-actions">
+          <span class="session-note"><span class="session-dot"></span> SESSION READY</span>
+          <button id="connect" class="connect-button" type="button">Connect ESP32</button>
+            <span id="usb-live" class="usb-live" data-state="disconnected">USB disconnected</span>
+          <p id="usb-summary" role="status" hidden></p>
+        </div>
+      </section>
+      <nav class="studio-nav" aria-label="Studio tools">
+        <a href="#studio">Free Play</a><a href="#lessons">Learning Mode</a><a href="#songs">Song Library</a><a href="#recordings">Recording Studio</a>
+        <a href="#drums">Drum Studio</a><a href="#activity">Student Progress</a><a href="#settings">Settings and Diagnostics</a>
+      </nav>
+      <div id="studio">
+        <section class="overview" aria-label="Practice overview">
+          <article class="overview-card progress-card">
+            <div class="overview-icon coral-icon" aria-hidden="true">≋</div>
+            <div class="overview-meta">YOUR LESSONS <span id="lesson-count">00 — 03</span></div>
+            <strong><b id="lesson-total">0</b> <span>/ 3 lessons</span></strong>
+            <div class="progress-track" aria-hidden="true"><span id="lesson-progress"></span></div>
+            <a href="#lessons">Continue learning ›</a>
+          </article>
+          <article class="overview-card notes-card">
+            <div class="overview-icon lime-icon" aria-hidden="true">♫</div>
+            <div class="overview-meta">NOTES PLAYED</div>
+            <strong><b id="activity-count">00</b> <span id="recent-note">No notes yet</span></strong>
+            <div class="note-bars" id="note-bars" aria-hidden="true"></div>
+            <a href="#activity">View activity ›</a>
+          </article>
+          <article class="overview-card device-card">
+            <div class="overview-icon lavender-icon" aria-hidden="true">⌁</div>
+            <div class="overview-meta">YOUR INSTRUMENT <span>INPUT</span></div>
+            <strong id="usb-state">Ready when you are</strong>
+            <p id="status" class="device-description" role="status">Connect your ESP32 to play from the hardware keys.</p>
+            <button id="device-action" type="button">Set up a device ›</button>
+          </article>
+        </section>
+      </div>
+      <section id="lessons" class="lessons-area" aria-labelledby="lesson-heading" hidden>
+        <div class="section-heading"><div><h2 id="lesson-heading">Practice <span>lessons.</span></h2></div></div>
+        <details id="lesson-picker" class="workspace-disclosure" open>
+          <summary>Built-in exercises</summary>
+          <div id="lesson-options" class="lesson-list"></div>
+        </details>
+        <div class="exercise-banner">
+          <div>
+            <strong id="lesson-status" role="status">Choose an exercise to see which notes to play.</strong>
+            <ol id="lesson-sequence" class="sequence" aria-label="Exercise notes"></ol>
+          </div>
+        </div>
+        <section id="follow-the-note" class="follow-lesson" data-state="Idle" aria-labelledby="follow-heading" tabindex="-1">
+          <h3 id="follow-heading">Follow-the-Note</h3>
+          <p id="follow-song" class="lesson-current" hidden></p>
+          <details id="lesson-custom" class="workspace-disclosure">
+            <summary>Practice your own notes</summary>
+          <form>
+            <label for="follow-notes">Paste your notes</label>
+            <textarea id="follow-notes" rows="2" spellcheck="false" aria-describedby="follow-help follow-error" placeholder="C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4"></textarea>
+            <p id="follow-help">Separate notes with spaces, commas, or new lines. Use the ESP32 or virtual piano.</p>
+            <p id="follow-error" role="alert"></p>
+            <button type="submit" class="connect-button">Start lesson</button>
+          </form>
+          </details>
+          <div id="follow-timeline" class="lesson-timeline" hidden>
+            <div class="lesson-timeline-heading"><strong>Note timeline</strong><span id="follow-count"></span></div>
+            <div class="lesson-timeline-scroll" tabindex="0" aria-label="Scrollable practice note sequence"><ol aria-label="Practice note sequence"></ol></div>
+            <progress value="0" max="100" aria-label="Lesson completion"></progress>
+          </div>
+          <dl class="follow-stats">
+            <div><dt>Next note</dt><dd id="follow-next">—</dd></div>
+            <div><dt>Completion</dt><dd id="follow-progress">0%</dd></div>
+            <div><dt>Mistakes</dt><dd id="follow-mistakes">0</dd></div>
+            <div><dt>Accuracy</dt><dd id="follow-accuracy">—</dd></div>
+          </dl>
+          <p id="follow-timing" hidden></p>
+          <p id="follow-rhythm" hidden></p>
+          <p id="follow-beat" class="follow-beat" hidden></p>
+          <p id="follow-feedback" role="status">Start a lesson to see the first note.</p>
+          <div class="follow-controls">
+            <button type="button" id="follow-hint" disabled>Hint</button>
+            <button type="button" id="follow-restart" disabled>Restart</button>
+            <button type="button" id="follow-pause" disabled>Pause</button>
+            <button type="button" id="follow-listen" hidden>Listen to song</button>
+            <button type="button" id="follow-listen-stop" hidden>Stop playback</button>
+            <button type="button" id="follow-save-notes" hidden>Save notes to Song Library</button>
+          </div>
+          <p id="follow-save-status" role="status"></p>
+          <details class="workspace-disclosure">
+            <summary>Lesson pitch mapping</summary>
+            <div class="live-pitch-controls">
+              <label>Octave shift <select id="follow-octave"></select></label>
+              <label>Transpose (semitones) <select id="follow-transpose"></select></label>
+            </div>
+            <p id="follow-range"></p>
+          </details>
+          <p id="follow-unreachable" hidden>The next target is outside the current mapping. Adjust the lesson octave or transpose.</p>
+          <details id="note-event-debug" class="serial-debug">
+            <summary>Note event diagnostics</summary>
+            <pre id="note-event-lines" tabindex="0" aria-label="Raw and accepted note events">Play or release a key to inspect its event.</pre>
+          </details>
+        </section>
+      </section>
+      <section id="songs" class="lessons-area" aria-labelledby="song-heading" hidden>
+        <div class="section-heading"><h2 id="song-heading">Song <span>Library.</span></h2></div>
+        <div class="song-sources">
+          <div class="follow-lesson song-panel">
+            <h3>Saved songs</h3>
+            <label for="song-search">Search saved songs</label>
+            <input id="song-search" type="search" autocomplete="off" placeholder="Search by title">
+            <p id="song-search-status" role="status"></p>
+            <label for="song-saved">Open a song</label>
+            <select id="song-saved"><option value="">Choose a saved song</option></select>
+            <button type="button" id="song-play-saved" class="connect-button" disabled>Play saved song</button>
+            <details class="workspace-disclosure">
+              <summary>Import a song backup</summary>
+              <label for="song-backup-file">Song JSON backup</label>
+              <input id="song-backup-file" type="file" accept=".json,application/json">
+            </details>
+          </div>
+          <form id="song-paste" class="follow-lesson song-panel">
+            <h3>Manual note entry</h3>
+            <label for="song-notes">Notes and rests</label>
+            <textarea id="song-notes" rows="2" spellcheck="false" placeholder="C4 C4 G4 G4 A4 A4 G4 REST"></textarea>
+            <label for="song-bpm">Tempo (BPM)</label>
+            <input type="number" id="song-bpm" value="120" min="20" max="300" step="any" required>
+            <button class="connect-button" type="submit">Load notes</button>
+          </form>
+          <div class="follow-lesson song-panel">
+            <h3>Import MIDI</h3>
+            <label for="song-file">MIDI file (.mid or .midi)</label>
+            <input id="song-file" type="file" accept=".mid,.midi,audio/midi,audio/x-midi">
+            <div id="song-track-controls" hidden>
+              <label for="song-tracks">Melody track</label>
+              <select id="song-tracks"></select>
+              <label for="song-channel">MIDI channel</label>
+              <select id="song-channel"></select>
+              <button id="song-load-track" type="button" class="connect-button" disabled>Load track</button>
+            </div>
+          </div>
+        </div>
+        <p id="song-message" class="song-message" role="status"></p>
+        <div id="song-editor" class="follow-lesson song-panel" hidden>
+          <label for="song-title">Song title</label>
+          <input id="song-title" type="text" maxlength="120">
+          <p id="song-summary"></p>
+          <p id="song-range" role="status"></p>
+          <label for="song-shift">Pitch shift for playback and learning</label>
+          <select id="song-shift"></select>
+          <div class="follow-controls song-actions">
+            <button type="button" id="song-learn" class="primary-action" disabled>Start learning</button>
+            <button type="button" id="song-play" disabled>Auto-play</button>
+            <button type="button" id="song-stop" disabled>Stop</button>
+            <button type="button" id="song-save" disabled>Save song</button>
+            <button type="button" id="song-export" disabled>Export song JSON</button>
+            <button type="button" id="song-delete" disabled>Delete song</button>
+          </div>
+          <div id="song-keyboard"></div>
+          <p id="song-score" role="status"></p>
+          <div class="live-pitch-controls song-practice">
+            <label>Practice section <select id="song-section"></select></label>
+            <label>Section shift <select id="song-section-shift" disabled></select></label>
+            <label>Practice mode <select id="song-practice-mode"><option value="step">Step-by-step</option><option value="rhythm">Rhythm practice</option></select></label>
+            <label><input id="song-resume" type="checkbox" checked> Resume saved progress</label>
+          </div>
+          <p id="song-practice-range"></p>
+          <button type="button" id="song-start-section" class="connect-button" hidden></button>
+          <h3>Song preview</h3>
+          <p>Coral notes fall outside the physical keyboard. Shaded gaps are rests.</p>
+          <div class="song-roll" tabindex="0" aria-label="Scrollable piano roll">
+            <canvas id="song-roll" role="img" aria-label="Song notes plotted by pitch and time">Use the timed note editor below to inspect notes.</canvas>
+          </div>
+          <details class="song-edits">
+            <summary>Edit pitches and timing</summary>
+            <label for="song-timeline">Original pitches, start (ms), duration (ms), one note per line</label>
+            <textarea id="song-timeline" rows="7" spellcheck="false"></textarea>
+            <label for="song-length">Timeline length (ms), including any trailing rest</label>
+            <input id="song-length" type="number" min="0" step="any">
+            <button type="button" id="song-apply" class="connect-button" disabled>Apply edits</button>
+          </details>
+        </div>
+      </section>
+      <section id="recordings" aria-labelledby="recording-heading" hidden>
+        <h2 id="recording-heading" class="sr-only">Recording Studio</h2>
+      </section>
+      <section id="drums" class="follow-lesson" aria-labelledby="drum-heading" hidden>
+        <h2 id="drum-heading">Drum Studio</h2>
+        <p>Play with the ESP32, the shortcuts on each pad, or a pointer. Assign any of the 13 sounds to each pad.</p>
+        <div class="live-pitch-controls drum-transport">
+          <label>Drum kit <select id="drum-kit"></select></label>
+          <label>Tempo (BPM) <input id="drum-tempo" type="number" min="40" max="240" value="120" required></label>
+          <label>Bars <select id="drum-bars"><option>1</option><option>2</option><option>4</option></select></label>
+          <label><input id="drum-metronome" type="checkbox"> Metronome</label>
+          <label>Volume <input id="drum-volume" type="range" min="0" max="100" value="80"></label>
+        </div>
+        <div class="follow-controls">
+          <button id="drum-record" type="button">Record pattern</button>
+          <button id="drum-play" type="button">Play loop</button>
+          <button id="drum-stop" type="button">Stop</button>
+          <button id="drum-clear" type="button">Clear pattern</button>
+          <button id="drum-mute" type="button" aria-pressed="false">Mute</button>
+        </div>
+        <p id="drum-status" role="status"></p>
+        <p>Keep the loop running and switch to <a href="#studio">Free Play</a> to play or record a piano layer.</p>
+        <div id="drum-pads" class="drum-grid"></div>
+      </section>
+      <section id="activity" class="activity-area" aria-labelledby="activity-heading" hidden>
+        <div class="activity-summary"><div><h2>A trail of <span>notes.</span></h2><p>Your latest twenty notes, right here in this browser.</p></div></div>
+        <section class="follow-lesson" aria-labelledby="practice-heading">
+          <h3 id="practice-heading">Student Progress</h3>
+          <dl class="follow-stats">
+            <div><dt>Saved songs</dt><dd id="practice-songs">—</dd></div>
+            <div><dt>Songs with scores</dt><dd id="practice-scores">—</dd></div>
+            <div><dt>Resumable sessions</dt><dd id="practice-resumable">—</dd></div>
+          </dl>
+        </section>
+        <div class="activity-card">
+          <div class="activity-card-head"><h3 id="activity-heading">Recent notes</h3></div>
+          <div id="activity-empty" class="empty-state"><div class="empty-glyph" aria-hidden="true">♫</div><strong>It starts with one note.</strong><p>Notes you play will appear here.</p></div>
+          <ol id="activity-list" class="activity-list"></ol>
+        </div>
+      </section>
+      <section id="settings" class="follow-lesson" aria-labelledby="settings-heading" hidden>
+        <h2 id="settings-heading">Settings and diagnostics</h2>
+        <div class="live-pitch-controls sound-settings">
+          <label>Output level <input id="settings-volume" type="range" min="0" max="100" value="80"></label>
+          <label><input id="settings-mute" type="checkbox"> Mute</label>
+          <label><input id="settings-dark" type="checkbox"> Dark theme</label>
+        </div>
+        <div class="follow-controls">
+          <button type="button" id="settings-audio">Test laptop audio</button>
+          <button type="button" id="settings-stop">Stop all sound</button>
+          <button type="button" id="settings-debug">Show USB log</button>
+        </div>
+        <p id="settings-audio-status" role="status"></p>
+        <section class="diagnostic-block" aria-labelledby="usb-settings-heading">
+          <h3 id="usb-settings-heading">USB connection and hardware</h3>
+          <p>USB Web Serial · 115200 baud</p>
+          <p id="settings-connection" role="status">USB disconnected.</p>
+          <button id="settings-connect" type="button" class="connect-button">Connect ESP32</button>
+          <p>To check a physical button, press and release it once. The serial monitor should show NOTE_ON and NOTE_OFF for the same note.</p>
+      <details id="usb-debug" class="serial-debug">
+        <summary>USB serial debug</summary>
+        <p id="serial-count">0 bytes received</p>
+        <pre id="serial-lines" tabindex="0" aria-label="Recent raw USB serial lines">Waiting for complete lines…</pre>
+      </details>
+          <details class="workspace-disclosure">
+            <summary>Hardware note mapping</summary>
+            <table class="hardware-mapping"><thead><tr><th scope="col">Physical key</th><th scope="col">GPIO</th><th scope="col">Laptop shortcut</th></tr></thead><tbody id="hardware-mapping"></tbody></table>
+          </details>
+          <details class="workspace-disclosure">
+            <summary>Future key expansion</summary>
+            <p>The current firmware supports 13 keys from C4 to C5. Optional G3 and F5 require verified wiring and a firmware update. GPIO18 has no confirmed assignment.</p>
+          </details>
+        </section>
+        <details class="workspace-disclosure">
+          <summary>Keyboard shortcuts</summary>
+          <p>Piano and drums use A W S E D F T G Y H U J K. Tab to a control, and press Enter or Space to activate it. Escape closes the navigation drawer.</p>
+        </details>
+      </section>
+      <div id="piano-home" hidden></div>
+      <section id="instrument" class="piano-panel" aria-labelledby="instrument-heading">
+        <header class="piano-head">
+          <div>
+            <div class="piano-overline"><span class="piano-live"></span> THE INSTRUMENT</div>
+            <h2 id="instrument-heading">Take a seat<span>.</span></h2>
+            <p>13 keys · C4 through C5</p>
+          </div>
+          <div class="piano-controls">
+            <span class="keyboard-hint">A–K TO PLAY</span>
+            <button id="mute" class="sound-toggle" type="button" aria-pressed="false" aria-label="Mute audio">Mute</button>
+            <button id="recording-quick" class="sound-toggle" type="button" hidden>Record</button>
+          </div>
+        </header>
+        <p id="recording-quick-status" role="status" hidden></p>
+        <div id="piano-loop-controls" class="follow-controls piano-loop-controls" hidden>
+          <button type="button" id="piano-layer-record">Record piano layer</button>
+          <button type="button" id="piano-loop-play">Play loop</button>
+          <button type="button" id="piano-loop-stop">Stop loop</button>
+          <button type="button" id="piano-layer-clear">Clear piano layer</button>
+          <span id="piano-loop-status" role="status"></span>
+        </div>
+        <div id="recording-toolbar" class="recording-toolbar song-panel" role="group" aria-label="Recording controls" hidden>
+          <div class="follow-controls workspace-actions">
+            <button id="recording-record" type="button" class="primary-action">Record</button>
+            <button id="recording-stop" type="button" disabled>Stop</button>
+            <button id="recording-play" type="button" disabled>Play</button>
+            <label>Saved recordings <select id="recording-list"><option value="">Choose a recording</option></select></label>
+            <button id="recording-load" type="button" disabled>Load</button>
+            <button id="recording-save" type="button" disabled>Save</button>
+            <button id="recording-export-midi" type="button" disabled>Export MIDI</button>
+          </div>
+          <details class="workspace-disclosure recording-management">
+            <summary>Recording name and playback speed</summary>
+            <div class="follow-controls workspace-actions">
+              <label>Recording name <input id="recording-title" maxlength="120" autocomplete="off"></label>
+          <label>Playback speed <select id="recording-speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+              <button id="recording-rename" type="button" disabled>Rename</button>
+              <button id="recording-delete" type="button" disabled>Delete</button>
+            </div>
+          </details>
+          <p id="recording-status" role="status">Ready to record.</p>
+        </div>
+        <div id="piano-quick-controls" class="piano-quick-controls piano-advanced" role="group" aria-label="Piano sound and pitch">
+          <div class="piano-instrument-tools">
+            <label class="instrument-picker piano-advanced">Instrument <select id="instrument-choice"></select></label>
+            <button type="button" id="instrument-preview" class="sound-toggle">Audition</button>
+            <div id="instrument-browser" class="follow-controls piano-presets" role="group" aria-label="Instrument presets"></div>
+          </div>
+          <div id="live-pitch" class="piano-pitch-tools" role="group" aria-label="Pitch and scale">
+            <label>Octave shift <select id="live-octave"></select></label>
+            <label>Transpose (semitones) <select id="live-transpose"></select></label>
+            <label>Scale <select id="live-scale"><option value="">Off</option></select></label>
+            <label>Tonic <select id="live-tonic" disabled></select></label>
+          </div>
+          <div class="piano-envelope-tools" role="group" aria-label="Sound envelope">
+            <label><span>Attack</span><input id="live-attack" type="range" min="1" max="250" value="8"><output id="attack-value">8</output><span>ms</span></label>
+            <label><span>Release</span><input id="live-release" type="range" min="10" max="1200" value="90"><output id="release-value">90</output><span>ms</span></label>
+          </div>
+          <p id="live-range" role="status"></p>
+        </div>
+        <p id="recording-now-playing" class="recording-now-playing" hidden><span>Now playing</span> <strong id="recording-playing-notes">—</strong></p>
+        <div class="keyboard-shell">
+          <div class="keyboard" id="piano" role="group" aria-label="Piano keys"></div>
+        </div>
+        <div id="piano-foot" class="piano-foot">
+          <span aria-label="Sounding pitch, frequency and MIDI note"><strong id="active-note">—</strong><span id="frequency">— Hz</span></span>
+          <label class="piano-sustain piano-advanced"><input id="live-sustain" type="checkbox"> Sustain</label>
+          <div class="volume-control">
+            <label for="volume">LEVEL</label>
+            <input id="volume" type="range" min="0" max="100" value="80">
+            <output id="volume-value" for="volume">80%</output>
+          </div>
+        </div>
+      </section>
+        <details id="recording-timeline" class="live-pitch follow-lesson song-panel is-workspace-panel" hidden>
+          <summary>Timeline, note editing and file export</summary>
+          <p id="recording-summary"></p>
+          <div class="follow-controls"><label>Transpose preview (semitones) <select id="recording-shift"></select></label><button id="recording-save-song" type="button" disabled>Save As New Song</button></div>
+          <div class="song-roll" tabindex="0" aria-label="Scrollable recording piano roll"><canvas id="recording-roll" role="img" aria-label="Recorded notes plotted by pitch and time" hidden></canvas></div>
+          <fieldset id="recording-edit" disabled>
+            <legend>Edit an original note</legend>
+            <div class="recording-fields">
+              <label>Note <select id="recording-note"></select></label><label>MIDI pitch <input type="number" id="recording-pitch" min="0" max="127"></label>
+              <label>Note-on (ms) <input type="number" id="recording-start" min="0" step="any"></label><label>Note-off (ms) <input type="number" id="recording-end" min="0" step="any"></label>
+              <label>Velocity <input type="number" id="recording-velocity" min="1" max="127"></label><label>Instrument <select id="recording-instrument"></select></label>
+            </div>
+            <div class="follow-controls"><button id="recording-apply" type="button">Apply note edit</button><button id="recording-remove" type="button">Remove note</button></div>
+          </fieldset>
+          <div class="follow-controls recording-files">
+            <label>Import JSON <input type="file" id="recording-file" accept=".json,application/json"></label>
+            <button id="recording-export-json" type="button" disabled>Export JSON</button>
+          </div>
+        </details>
+    </div>
+  </main>
+</div>
+</body>
+</html>
