@@ -1,0 +1,269 @@
+KEYNOTE STUDIO / ESP32 SMART PIANO
+Complete source guide • 3 December 2026
+======================================
+
+QUICK START
+
+1. Extract Smart_Piano_Full_Source.zip into a folder. Open PowerShell there.
+2. Run this command with Python 3 installed:
+
+   py -m http.server 8000 --bind 127.0.0.1 --directory smart-piano-web/dist
+
+3. Open http://127.0.0.1:8000/ in desktop Chrome or Edge. Play an on-screen
+   key or press A to try the app without the ESP32.
+4. For hardware, attach the working ESP32 using a USB data cable. Close any
+   Arduino Serial Monitor using the port. Click Connect ESP32 and select the
+   board. Press and release a button. The virtual key lights up and the laptop
+   plays the sound.
+5. Stop the Python server with Ctrl+C. No npm install, bundler, backend, internet
+   connection, or account is needed for local use. If port 8000 is in use, stop
+   the other server or choose another port. Browser saves follow the exact URL.
+
+START HERE IF BUILDING THE ESP32 FIRMWARE
+
+Open Smart_Piano_13/Smart_Piano_13.ino in Arduino IDE with the ESP32 board
+package installed. The project targets ESP32 Dev Module (esp32:esp32:esp32)
+for the documented ESP32-WROOM-32-style board. Select your actual board and
+port. Keep the existing firmware on a working board unless you need to reflash.
+
+The sketch uses active-low INPUT_PULLUP buttons. A normally open button
+connects its GPIO to shared GND when pressed. Each GPIO has its own 25 ms
+debounce state. Setup reads the initial button states and prints
+SMART_PIANO_READY and 13 KEY USB CONTROLLER. The loop emits a newline-terminated
+NOTE_ON or NOTE_OFF only when a key's debounced state changes. A held key at
+boot may need to be released and pressed again. Baud rate is 115200.
+
+Key    MIDI   Shortcut   GPIO in the packaged sketch
+C4      60       A        4
+C#4     61       W        13
+D4      62       S        12
+D#4     63       E        14
+E4      64       D        27
+F4      65       F        26
+F#4     66       T        25
+G4      67       G        19
+G#4     68       Y        32
+A4      69       H        18 *
+A#4     70       U        21
+B4      71       J        23
+C5      72       K        22
+
+* The current .ino explicitly maps A4 to GPIO18. The existing dashboard's
+  informational mapping and the earlier wiring documentation list GPIO15.
+  The Web Serial path reads NOTE_ON:A4 and NOTE_OFF:A4 by name, independently
+  of the GPIO table. Actual wiring and the installed firmware need to be
+  checked on the device before reflashing or moving wires. GPIO12 is a boot
+  strapping pin on the documented board. See README.md for board notes.
+  G3 and F5 remain planned and disabled. The sketch uses USB serial and GPIO
+  only. The browser renders all audio through the laptop.
+
+WHAT EACH WORKSPACE DOES
+
+Free Play (#studio)
+  Play via ESP32, clicks, touch, or the shortcuts in the table. Focus a piano
+  key and press Space or Enter for keyboard accessibility. Multiple keys can
+  sound together. Instrument choices are Studio triangle, Acoustic piano,
+  Electric piano, Organ, Guitar, Strings, Synthesizer and Bass. Audition
+  previews the selected tone. Controls include volume, mute, sustain,
+  attack/release, octave shift (-2 through +2), transposition (-12 through +12)
+  and scale/tonic highlighting. The live MIDI pitch equals the base MIDI key
+  plus 12 times octave shift plus transpose. A4 is MIDI 69 at 440 Hz. The
+  selected scale marks matching sounding notes while leaving each key playable.
+  The top recording controls let you start a take directly from Free Play.
+
+Learning Mode (#lessons)
+  Choose a built-in exercise or open Practice your own notes. Enter
+  C4 C4 D4 E4 F4 G4, then choose Start lesson. Scientific note names including
+  sharps and flats are parsed to MIDI numbers. The full scrollable timeline
+  marks completed, current and upcoming steps. Read the target and press the
+  highlighted ESP32 key, on-screen key or laptop shortcut. The correctly
+  pitched, accepted new press advances the lesson. A wrong press can sound
+  normally, counts as an error and leaves the target in place. To play two
+  consecutive C4 steps, release between them. Pause freezes scoring, Resume
+  continues, Hint previews the target, and Restart resets the run. Play notes
+  previews a typed sequence at 120 BPM. Save notes to Song Library keeps it.
+  Built-in exercises use written pitches. Typed Follow-the-Note sequences use
+  the sounding pitch from the lesson input mapping.
+
+Song Library (#songs)
+  Search saved titles, enter notes and REST at a chosen BPM, or open a local
+  .mid or .midi file. Select a MIDI track and channel, then Load track. The
+  editor displays a piano roll and pitches outside the physical C4-C5 range.
+  Preview at original pitches, choose an offered shift explicitly, or edit
+  notes and timings. Large ranges may require choosing a practice section and
+  its displayed shift. An individual chord wider than the keyboard needs an
+  edit or a different channel. Name the draft and Save song. Edit the title
+  and save again to rename. Delete removes the saved song and its practice data.
+  JSON backups can move written or imported songs between browser origins.
+  Auto-play sounds the selected timed sequence through the laptop. MIDI
+  channel 10 is separated and previews through percussion sounds.
+
+  Start Learning from a playable selection. The app starts song practice with
+  neutral input mapping so the selected target pitches match button labels.
+  Step-by-step waits for the targets. Simultaneous chord targets must be held
+  together. Rhythm practice grades onsets within ±150 ms of the expected
+  beat, anchors the timing to the first onset, and observes rests. The score
+  also reports pitch accuracy and mistakes. A saved song can resume a stored
+  checkpoint for its revision, section, shift and practice mode. Listen to song
+  previews the selection with scoring paused.
+
+  The browser parses Standard MIDI note events, track/channel data, durations,
+  rests and tempo changes, including SMPTE timing where present. The app plays
+  pitches and timing through its own sounds. MIDI programs, pedal data and
+  other controller effects are outside the import playback model. MP3 audio
+  transcription is outside this release. A future importer can produce the
+  same timed sequence format for explicit review and editing.
+
+Recording Studio (#recordings)
+  Click Record and wait for the status, then play with the ESP32, virtual keys,
+  or laptop keyboard. Click Stop. Open Recording name and playback speed to name
+  the take, and click Save. Select a saved recording to Play or Load it. Rename
+  and Delete operate on saved takes. Free Play and Recording Studio share the
+  active take. Leaving both preserves a stopped take as an unsaved draft.
+
+  Each accepted input is captured as its actual sounding MIDI number, elapsed
+  monotonic start and end times in milliseconds, duration, instrument ID and
+  velocity. Buttons use a fixed velocity of 100/127. Independent keys and
+  sources preserve chords and overlaps. Missed time between presses is silence,
+  and the take retains leading and trailing silence. Changing octave, transpose
+  or instrument closes held notes at the original pitch. Release and press
+  again to play under the new setting. Sustain pedal changes and audio release
+  tails are outside the recording data model.
+
+  Play/Pause and Stop control playback. Speed is 0.5× to 2×. Playback uses the
+  stored pitches and instruments, independent of live keyboard settings.
+  The keyboard highlights sounding playback notes as they enter and leave,
+  including chords, and the playback label lists actual sounding pitches.
+  For pitches outside the on-screen C4-C5 range, the corresponding pitch class
+  lights on the 13-key keyboard. The piano roll shows the full pitch range.
+  Expand Timeline, note editing and file export to correct or remove notes.
+  Apply a Transpose preview, then Save As New Song to create an independent
+  song. Export MIDI writes a Standard MIDI File with 1 ms resolution and
+  General MIDI program equivalents. The exporter can use up to 15 melodic
+  channels to preserve instrument and same-pitch overlaps. Use JSON for exact
+  Studio instrument IDs, original timings and more complex overlapping takes.
+
+Drum Studio (#drums)
+  The same 13 keys become individually assignable pads. Click pads or use the
+  ESP32 and matching laptop keys. Pearl Acoustic contains real drum recordings.
+  Standard, Beat and Live use local procedural kit sounds. The palette includes
+  kick, snare, closed and open hi-hat, clap, toms, crash, ride, rim, cowbell and
+  shaker, with variations in the acoustic kit. Choose 40-240 BPM and a one-,
+  two- or four-bar loop. Arm Record pattern, play the pads, then use Play loop
+  or Stop. Hits snap to a sixteenth-note grid. Metronome, drum level and mute
+  control the drum workspace. Pad assignments and patterns persist locally.
+  Start the loop and switch to piano to play along. Record piano layer arms a
+  one-loop overdub beginning at the next boundary. Play after Recording piano
+  layer appears. The layer captures the actual piano pitches, timing and
+  instruments, so tone and pitch changes can be heard in the loop.
+
+Student Progress (#activity)
+  Review completed built-in exercises, saved-song practice information,
+  scores and recent activity. The latest 20 live notes include their input
+  source. A new origin or browser profile has separate progress.
+
+Settings and Diagnostics (#settings)
+  Connect or disconnect USB, run the A4 audio test, mute or stop sound, inspect
+  the serial monitor and check keyboard shortcuts and hardware reference.
+  The optional note diagnostics show raw messages, parsed notes, input source,
+  accepted or ignored transitions, active inputs and voice starts. See the
+  A4 discrepancy above when using the GPIO reference.
+
+HOW THE APP WORKS
+
+Live input → sound and observers
+  web-serial.js manages one serial read loop. serial-protocol.js decodes
+  streamed UTF-8 and retains incomplete chunks until newline framing is
+  complete. It accepts supported NOTE_ON / NOTE_OFF tokens and exposes raw
+  diagnostics. piano.js routes USB, laptop and pointer input to note-events.js.
+  The note manager identifies active input by source and key, ignores duplicate
+  presses while held and duplicate releases, and accepts a fresh press after
+  release without requiring a time delay. Different keys and sources stay
+  independent. Disconnect, blur, and relevant mode changes release voices or
+  clear eligible input. Pitch and instrument changes release existing voices
+  while retaining held-key identity until release, preventing double triggers.
+
+  piano.js maps accepted input to sounding MIDI or a drum pad. audio-engine.js
+  uses Web Audio for live and scheduled voices, with a shared laptop output.
+  The instrument bank loads local WAV buffers with synthesized fallbacks.
+  Each piano press starts its live voice once. Lesson logic and recording
+  observe accepted transitions independently of the audio. Drum playback,
+  song previews and recording playback schedule through the same audio engine.
+  Transport highlights follow the audio clock and stop independently of
+  live key highlights.
+
+Files and text → sequence → preview or lesson
+  song-sequence.js converts note names to canonical MIDI pitches and builds
+  timed sequences. midi-import.js reads file bytes in the browser and creates
+  those events from MIDI ticks and the file's tempo map. song-library.js
+  selects tracks, validates the range, stages edits and stores saved songs.
+  practice-sections.js groups onsets for chord and section targets and
+  calculates available shifts. follow-the-note.js tracks lesson state and
+  scoring. lesson-timeline.js scrolls the visual target sequence.
+  piano-roll.js draws full pitches, durations and gaps in song and take views.
+
+Data stored in the browser
+  IndexedDB smart-piano-song-library stores saved songs, scores and practice
+  checkpoints. IndexedDB smart-piano-recordings stores saved takes. Prefixed
+  smart-piano: localStorage keys store preferences, exercise state, recent
+  activity, drum patterns and pad settings. Files are read locally and the
+  application has no data backend. The ZIP contains source and audio assets.
+  Your own saved songs and takes remain in the browser profile where you
+  created them. Use their respective JSON exports for a portable backup.
+  127.0.0.1, localhost, another port and a deployed site are separate origins.
+
+SOURCE FILE MAP
+
+Smart_Piano_13/Smart_Piano_13.ino
+  Arduino setup, GPIO pin table, debounce, serial event output.
+smart-piano-web/dist/index.html, studio.css, piano.js
+  Current authored interface, styles, shared workspace and application wiring.
+smart-piano-web/dist/studio.html, ESP32_Laptop_Piano.html
+  Compatibility pages for older entry URLs.
+smart-piano-web/dist/notes.js, scales.js, note-events.js
+  MIDI key names and frequencies, scale checks, and live input state.
+smart-piano-web/dist/web-serial.js, serial-protocol.js
+  USB lifecycle, streaming decoder and message parsing.
+smart-piano-web/dist/audio-engine.js, instruments.js, drum-mode.js
+  Laptop audio, available tones and drum pad/loop behavior.
+smart-piano-web/dist/follow-the-note.js, lesson-timeline.js, practice-sections.js
+  Learning state, visual progression, rhythm, chords and section selection.
+smart-piano-web/dist/song-library.js, song-sequence.js, song-storage.js,
+smart-piano-web/dist/song-backup.js
+  Song editing, timing model, persistence and portable JSON.
+smart-piano-web/dist/midi-import.js, midi-export.js, piano-roll.js
+  MIDI file reading, recording conversion to MIDI, and timeline rendering.
+smart-piano-web/dist/recording-library.js, recording.js, recording-storage.js
+  Take controls, event capture, editing/playback integration and persistence.
+smart-piano-web/dist/samples/
+  Local WAV files and ASSET-LICENSE.md. Pearl Master Studio Pack 1 by enoe
+  is CC BY 3.0. The project's procedural tones are CC0. The generator under
+  tools/ recreates the procedural samples.
+smart-piano-web/tests/
+  Chrome integration harness and five suites.
+smart-piano-web/netlify.toml
+  Static publish configuration. Authoring files are already in dist.
+README.md, README_NETLIFY.md
+  Workflow walkthrough, hardware background and deployment instructions.
+
+RUN TESTS AND DEPLOY
+
+For one suite, run the following from the extracted project folder. Substitute
+phase1, workstation, recordings, follow-note or deployment for the suite.
+Use the actual path to Chrome if it differs.
+
+   py smart-piano-web/tests/run-phase1.py --suite recordings --chrome 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+
+For the deployment suite, add --openssl 'C:/Program Files/Git/usr/bin/openssl.exe'
+to run the temporary HTTPS server. Browser testing uses an isolated profile and
+simulated USB. For a physical check play all 13 keys, try a chord and repeated
+notes, disconnect while holding a key, reconnect, and try a lesson and take.
+Verify output on the laptop and the GPIO18/GPIO15 discrepancy on the device.
+
+For Netlify Drop, upload the folder smart-piano-web/dist. Opening that folder
+should show index.html, studio.css, JavaScript modules, and samples/ immediately.
+The full source ZIP is for extraction and development. Netlify's build command
+can remain blank and the publish directory is dist when the project base is
+smart-piano-web. Hash section links share one document, so no SPA redirect is
+needed. The deployed origin has its own browser permissions and local saves.
+
